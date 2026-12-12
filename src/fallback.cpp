@@ -9,6 +9,7 @@
 #include <simdjson/fallback/implementation.h>
 
 #include <simdjson/fallback/begin.h>
+#include <generic/jslex/js_lexer_impl.h>
 #include <generic/stage1/find_next_document_index.h>
 #include <generic/stage2/stringparsing.h>
 #include <generic/stage2/logger.h>
@@ -513,6 +514,28 @@ simdjson_warn_unused error_code dom_parser_implementation::parse(const uint8_t *
   auto error = stage1(_buf, _len, stage1_mode::regular);
   if (error) { return error; }
   return stage2(_doc);
+}
+
+//
+// The JavaScript lexer, byte at a time.
+//
+// This is the ORACLE. It runs the same lexer body every other architecture
+// runs, with the scanner that does no SIMD at all, so any disagreement between
+// this and a vectorised build is a bug in that build's scanner and nowhere
+// else. tools/jslex-diff exists to find exactly that, which is why this entry
+// point is reachable by name rather than only when the CPU is ancient.
+//
+error_code jslex_lex(const uint8_t *source, size_t len, std::vector<jslex::token> &out,
+                     jslex::report *out_report) noexcept {
+  out.clear();
+  if (out_report != nullptr) { *out_report = jslex::report{}; }
+  if (source == nullptr && len != 0) { return UNEXPECTED_ERROR; }
+  // Tokens average four to five bytes of source in real code, so this removes
+  // the growth reallocations without a counting pass.
+  out.reserve(len / 4 + 8);
+  jslex_impl::lexer_impl<jslex_impl::scalar_scanner> lexer(source, len, out, out_report);
+  lexer.run();
+  return SUCCESS;
 }
 
 } // namespace fallback

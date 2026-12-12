@@ -10,11 +10,13 @@ SIMDJSON_PUSH_DISABLE_UNUSED_WARNINGS
 #include <internal/jsoncharutils_tables.cpp>
 #include <internal/numberparsing_tables.cpp>
 #include <internal/simdprune_tables.cpp>
+#include <jslex.cpp>
 
 #include <simdjson/generic/dependencies.h>
 #include <generic/dependencies.h>
 #include <generic/stage1/dependencies.h>
 #include <generic/stage2/dependencies.h>
+#include <generic/jslex/dependencies.h>
 
 #include <implementation.cpp>
 
